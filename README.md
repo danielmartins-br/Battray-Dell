@@ -9,6 +9,10 @@ Mostra a porcentagem de bateria do teclado e do mouse Dell KM5221W em dois ícon
 - Windows 11 x64.
 - Teclado Dell KB3121W e mouse Dell MS3121W.
 - Receptor Dell `413C:2514`, revisão USB `0228`.
+- <img width="436" height="140" alt="image" src="https://github.com/user-attachments/assets/71c003d3-f0cf-4775-9a8b-a3dc5ffa008b" />
+- <img width="401" height="132" alt="image" src="https://github.com/user-attachments/assets/0c09d402-4c1a-4890-917b-4d93cb4f95e8" />
+
+
 
 Outros modelos, receptores e arquiteturas ainda precisam de validação.
 
