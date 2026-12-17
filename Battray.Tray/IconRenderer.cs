@@ -91,8 +91,7 @@ internal static class IconRenderer
             case IconStyle.Block:
             default:
                 FillBlock(g, size, state, radius: size * 0.22f);
-                if (full) DrawCheck(g, size, Ink, 0.12f);
-                else DrawVector(g, text, size, Ink, "Segoe UI", FontStyle.Bold, maxW: 0.86f, maxH: 0.62f, condensedX: 1f);
+                DrawVector(g, text, size, Ink, "Segoe UI", FontStyle.Bold, maxW: 0.86f, maxH: 0.62f, condensedX: 1f);
                 break;
         }
         return bmp;

@@ -3,12 +3,12 @@
   <!-- App de bandeja: um ícone por dispositivo, com a cor indicando o nível de bateria. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>Battray</AssemblyName>
-    <AssemblyTitle>Battray</AssemblyTitle>
+    <AssemblyName>BattrayDell</AssemblyName>
+    <AssemblyTitle>Battray Dell</AssemblyTitle>
     <ApplicationIcon>..\assets\battray.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
   </PropertyGroup>

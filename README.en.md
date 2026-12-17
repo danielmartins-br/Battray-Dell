@@ -1,85 +1,49 @@
-<img src="docs/img/logo.png" width="96" alt="Battray icon">
-
-# Battray
+# Battray Dell
 
 [Português](README.md) · **English**
 
-Shows the battery level of the **Logitech PRO X Superlight 2** mouse and the **AULA F75** keyboard in the Windows system tray, without G HUB or the AULA driver.
+Shows the Dell KM5221W keyboard and mouse battery percentages as two Windows system tray icons. It reads the 2.4 GHz USB receiver directly and runs without Dell software.
 
-![Tray icons in each state](docs/img/tray-icons.png)
+## Tested compatibility
 
-Each device has its own icon, and the color shows the level:
+- Windows 11 x64.
+- Dell KB3121W keyboard and MS3121W mouse.
+- Dell receiver `413C:2514`, USB revision `0228`.
 
-| Color | Meaning |
-|---|---|
-| White | above 50% |
-| Yellow | 21 to 50% |
-| Red | 20% or less |
-| Green | charging |
-| Gray | no reading |
+Other models, receivers, and architectures still need validation.
 
-The app's interface is in Brazilian Portuguese.
+## Getting started
 
-## Usage
+1. If the portable executable is in a ZIP file, extract it and put `BattrayDell.exe` in a folder you plan to keep. The executable includes the .NET runtime.
+2. Open `BattrayDell.exe`. If Windows puts the icons behind the `^` button, drag them to the tray beside the clock.
+3. Hover over each number to identify the device. Click either icon to refresh immediately. The app refreshes automatically every two minutes.
 
-- **Hover over an icon:** shows the percentage, the status and the color legend.
-- **Left-click:** reads the battery right away. Otherwise it reads every 2 minutes.
-- **Right-click:** opens a menu with the time of the last reading, *Atualizar agora* (refresh now), *Iniciar com o Windows* (start with Windows) and *Sair* (exit).
+If an icon shows `--`, check that the receiver is plugged in and the device is on. Move the mouse or press a key to wake the device, then click the icon to refresh.
 
-There is also a terminal version, which reads once and exits:
+## Turn the battery monitor off and on
 
-```
-> Battray-cli.exe
-Superlight 2: 89% (descarregando)
-AULA F75: 88% (descarregando)
-```
+- **Close the monitor now.** Right-click either icon and choose **Sair** (Quit).
+- **Show the percentages again.** Open `BattrayDell.exe` again.
+- **Control startup at sign-in.** In the right-click menu, clear **Iniciar com o Windows** (Start with Windows) to turn off automatic startup, or select it to turn it back on.
 
-## Supported devices
-
-| Device | Connection | USB (VID:PID) |
-|---|---|---|
-| Logitech PRO X Superlight 2 | LIGHTSPEED receiver | `046D:C547` |
-| Logitech PRO X Superlight 2 | USB cable | `046D:C094` |
-| AULA F75 | 2.4 GHz dongle | `3554:FA09` |
-
-The F75 is only read with its switch set to **2.4 GHz**. Bluetooth and wired modes are not supported. Other models from the same brands have not been tested.
+If you move the executable after enabling startup, open it from the new folder and turn the option on again.
 
 ## Build
 
-You need 64-bit Windows and the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+Use the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) on Windows. Run this command from the repository root:
 
 ```powershell
-git clone https://github.com/dellabeneta/Battray.git
-cd Battray
-dotnet publish Battray.Tray -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
-dotnet publish Battray.Cli -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
+dotnet publish .\Battray.Tray\Battray.Tray.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -o .\dist
 ```
 
-Use the executables in the `dist` folder. To run on another PC, install the .NET 8 Desktop Runtime there, or build with `--self-contained true` for a larger file with no dependencies.
+The executable is written to `dist\BattrayDell.exe`. To read the battery levels once from the terminal:
 
-## Windows warning on first run
+```powershell
+dotnet run --project .\Battray.Cli\Battray.Cli.csproj
+```
 
-The first time you open the executables from the Releases page, Windows may show the message **"Windows protected your PC"**. It appears because the files are not digitally signed.
+## Credits and license
 
-Battray is a small project made for personal use, and the cost of a signing certificate would not make sense for it.
+An independent port of [Battray by Dellabeneta Labs](https://github.com/dellabeneta/Battray). The [dell-rf project](https://github.com/michaelknap/dell-rf/blob/main/docs/PROTOCOL-4503.md) documents the protocol used to read the battery levels.
 
-To open it anyway, click **More info** and then **Run anyway**. If you would rather not trust a prebuilt executable, all the code is here and you can build your own, as explained above.
-
-## Common questions
-
-**An icon stays gray right after login.** The device is probably asleep, or the dongle has not answered yet. Battray tries again every 5 seconds, up to 12 times, and then every 2 minutes.
-
-**The F75 stops at 99% while plugged in.** That is how the keyboard reports its charge. In our test it only moved to 100% after the cable was unplugged and plugged back in.
-
-**I can't see the icons.** Windows 11 hides new icons behind the `^` arrow. Drag them to the taskbar to keep them visible.
-
-## Documentation
-
-- [AULA F75 battery protocol](docs/aula-f75-protocol.md): how the reading was found, and the message format.
-- [Development guide](docs/development.md): code layout and how to add a device.
-
-## License
-
-[MIT](LICENSE). USB access uses the [HidSharp](https://www.nuget.org/packages/HidSharp) library, licensed under Apache 2.0.
-
-Independent project, not affiliated with Logitech or AULA. Trademarks belong to their owners.
+This code is [MIT licensed](LICENSE) and uses [HidSharp](https://www.nuget.org/packages/HidSharp), which is licensed under Apache 2.0. This port is unaffiliated with Dell Technologies.

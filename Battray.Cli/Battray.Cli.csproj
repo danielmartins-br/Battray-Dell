@@ -3,11 +3,11 @@
   <!-- Protótipo de terminal: imprime a bateria de cada dispositivo e sai. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <AssemblyName>Battray-cli</AssemblyName>
-    <AssemblyTitle>Battray (terminal)</AssemblyTitle>
+    <AssemblyName>BattrayDell-cli</AssemblyName>
+    <AssemblyTitle>Battray Dell (terminal)</AssemblyTitle>
     <ApplicationIcon>..\assets\battray.ico</ApplicationIcon>
   </PropertyGroup>
 

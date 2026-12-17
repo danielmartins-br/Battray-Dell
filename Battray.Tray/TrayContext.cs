@@ -16,18 +16,9 @@ internal sealed class TrayContext : ApplicationContext
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(5);
     private const int MaxRetries = 12;
 
-    private static readonly GlyphStyle Style = GlyphStyle.Parts; // escolhido: 3 · peças
+    private const IconStyle Style = IconStyle.Block;
 
-    // Legenda mostrada na dica. O Windows limita a dica a 127 caracteres: com a
-    // primeira linha mais longa ("Superlight 2: 100% carga completa") dá 127 exatos.
-    private const string Legend =
-        "Branco: acima de 50%\n" +
-        "Amarelo: 21 a 50%\n" +
-        "Vermelho: até 20%\n" +
-        "Verde: carregando\n" +
-        "Cinza: sem leitura";
-
-    private readonly List<(IBatteryProvider Provider, DeviceKind Kind, NotifyIcon Icon)> _items = [];
+    private readonly List<(IBatteryProvider Provider, NotifyIcon Icon)> _items = [];
     private readonly ToolStripMenuItem _lastRead = new("Última leitura: --") { Enabled = false };
     private readonly System.Windows.Forms.Timer _timer;
     private readonly System.Windows.Forms.Timer _retryTimer;
@@ -47,22 +38,22 @@ internal sealed class TrayContext : ApplicationContext
         menu.Items.Add("Sair", null, (_, _) => ExitThread());
 
         // Ordem de criação = ordem na bandeja (mouse à esquerda, teclado à direita).
-        (IBatteryProvider, DeviceKind)[] devices =
+        IBatteryProvider[] devices =
         [
-            (new LogitechProvider(), DeviceKind.Mouse),
-            (new AulaProvider(), DeviceKind.Keyboard),
+            new DellBatteryProvider(DellPeripheral.Mouse),
+            new DellBatteryProvider(DellPeripheral.Keyboard),
         ];
-        foreach (var (p, kind) in devices)
+        foreach (var provider in devices)
         {
             var icon = new NotifyIcon
             {
-                Icon = DeviceIcons.Render(null, kind, Style),
-                Text = $"{p.Name}: lendo…\n{Legend}",
+                Icon = IconRenderer.Render(null, Style),
+                Text = $"{provider.Name}: lendo…",
                 ContextMenuStrip = menu,
                 Visible = true,
             };
             icon.MouseClick += (_, e) => { if (e.Button == MouseButtons.Left) RefreshNow(); };
-            _items.Add((p, kind, icon));
+            _items.Add((provider, icon));
         }
 
         _timer = new System.Windows.Forms.Timer { Interval = (int)Interval.TotalMilliseconds };
@@ -95,7 +86,7 @@ internal sealed class TrayContext : ApplicationContext
             // Dispositivos em paralelo: um lento não segura o ícone do outro.
             await Task.WhenAll(_items
                 .Where(i => !onlyMissing || _missing.Contains(i.Icon))
-                .Select(i => RefreshOne(i.Provider, i.Kind, i.Icon)));
+                .Select(i => RefreshOne(i.Provider, i.Icon)));
             _lastRead.Text = $"Última leitura: {DateTime.Now:HH:mm}";
         }
         finally { _busy = false; }
@@ -104,7 +95,7 @@ internal sealed class TrayContext : ApplicationContext
         else if (_retriesLeft-- > 0) _retryTimer.Start();
     }
 
-    private async Task RefreshOne(IBatteryProvider provider, DeviceKind kind, NotifyIcon icon)
+    private async Task RefreshOne(IBatteryProvider provider, NotifyIcon icon)
     {
         // A leitura HID pode levar alguns segundos: fora da thread da UI.
         BatteryReading? r;
@@ -113,33 +104,20 @@ internal sealed class TrayContext : ApplicationContext
 
         if (r is null) _missing.Add(icon);
         else _missing.Remove(icon);
-        Show(icon, provider, kind, r);
+        Show(icon, provider, r);
     }
 
-    private static void Show(NotifyIcon icon, IBatteryProvider provider, DeviceKind kind, BatteryReading? r)
+    private static void Show(NotifyIcon icon, IBatteryProvider provider, BatteryReading? reading)
     {
         var old = icon.Icon;
-        icon.Icon = DeviceIcons.Render(r, kind, Style);
+        icon.Icon = IconRenderer.Render(reading, Style);
         old?.Dispose();
 
-        string line = r switch
-        {
-            null => "sem resposta",
-            { Percent: int p } => $"{p}% {StatusText(r.Status)}",
-            _ => r.Detail ?? "sem leitura",
-        };
-        string tip = $"{provider.Name}: {line}\n{Legend}";
-        icon.Text = tip.Length > 127 ? tip[..127] : tip;
+        string level = reading?.Percent is int percent
+            ? $"{percent}%"
+            : reading?.Detail ?? "sem leitura";
+        icon.Text = $"{provider.Name}: {level}";
     }
-
-    private static string StatusText(ChargeStatus s) => s switch
-    {
-        ChargeStatus.Discharging => "descarregando",
-        ChargeStatus.Charging => "carregando",
-        ChargeStatus.Full => "carga completa",
-        ChargeStatus.Error => "erro de carga",
-        _ => "",
-    };
 
     private void OnDisplayChanged(object? sender, EventArgs e) => RefreshAll();
 
@@ -148,7 +126,7 @@ internal sealed class TrayContext : ApplicationContext
         SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
         _timer.Stop();
         _retryTimer.Stop();
-        foreach (var (_, _, icon) in _items)
+        foreach (var (_, icon) in _items)
         {
             icon.Visible = false; // remove da bandeja na hora, sem "ícone fantasma"
             icon.Icon?.Dispose();
@@ -162,21 +140,47 @@ internal sealed class TrayContext : ApplicationContext
 internal static class AutoStart
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "Battray";
+    private const string ValueName = "Battray.Dell";
 
     public static bool IsEnabled
     {
         get
         {
-            using var k = Registry.CurrentUser.OpenSubKey(RunKey);
-            return k?.GetValue(ValueName) is string;
+            using var key = Registry.CurrentUser.OpenSubKey(RunKey);
+            return key is not null && IsRegistered(key);
         }
     }
 
     public static void Set(bool enabled)
     {
-        using var k = Registry.CurrentUser.CreateSubKey(RunKey);
-        if (enabled) k.SetValue(ValueName, $"\"{Environment.ProcessPath}\"");
-        else k.DeleteValue(ValueName, throwOnMissingValue: false);
+        if (enabled)
+        {
+            using var key = Registry.CurrentUser.CreateSubKey(RunKey);
+            key.SetValue(ValueName, StartupCommand());
+            return;
+        }
+
+        using var existing = Registry.CurrentUser.OpenSubKey(RunKey, writable: true);
+        if (existing is not null && IsRegistered(existing))
+            existing.DeleteValue(ValueName, throwOnMissingValue: false);
+    }
+
+    private static bool IsRegistered(RegistryKey key) =>
+        key.GetValue(ValueName) is string command &&
+        string.Equals(command, StartupCommand(), StringComparison.OrdinalIgnoreCase);
+
+    private static string StartupCommand()
+    {
+        string executable = Environment.ProcessPath ??
+            throw new InvalidOperationException("Não foi possível localizar o executável do Battray Dell.");
+
+        string command = $"\"{executable}\"";
+        if (string.Equals(Path.GetFileName(executable), "dotnet.exe", StringComparison.OrdinalIgnoreCase))
+        {
+            string assembly = Path.GetFullPath(Environment.GetCommandLineArgs()[0]);
+            command += $" \"{assembly}\"";
+        }
+
+        return command;
     }
 }

@@ -43,7 +43,7 @@ Os ícones da bandeja são desenhados em uma grade de 16×16, porque é esse o t
 
 ```powershell
 dotnet build Battray.Tray
-.\Battray.Tray\bin\Debug\net8.0-windows\Battray.exe --preview-icons preview
+.\Battray.Tray\bin\Debug\net10.0-windows\BattrayDell.exe --preview preview
 ```
 
 Para gerar de novo o ícone do programa, rode `dotnet run` dentro de `assets/IconGen`.

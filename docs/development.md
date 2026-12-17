@@ -43,7 +43,7 @@ Tray icons are drawn on a 16×16 grid, because that is their size when the displ
 
 ```powershell
 dotnet build Battray.Tray
-.\Battray.Tray\bin\Debug\net8.0-windows\Battray.exe --preview-icons preview
+.\Battray.Tray\bin\Debug\net10.0-windows\BattrayDell.exe --preview preview
 ```
 
 To regenerate the program icon, run `dotnet run` inside `assets/IconGen`.

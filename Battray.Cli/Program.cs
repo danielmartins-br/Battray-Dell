@@ -3,8 +3,8 @@
 // Lista de módulos. Para suportar um novo dispositivo, basta adicionar aqui.
 IBatteryProvider[] providers =
 [
-    new LogitechProvider(),
-    new AulaProvider(),
+    new DellBatteryProvider(DellPeripheral.Mouse),
+    new DellBatteryProvider(DellPeripheral.Keyboard),
 ];
 
 foreach (var provider in providers)
@@ -16,14 +16,15 @@ foreach (var provider in providers)
         continue;
     }
 
-    string status = r.Status switch
+    string? status = r.Status switch
     {
         ChargeStatus.Discharging => "descarregando",
         ChargeStatus.Charging => "carregando",
         ChargeStatus.Full => "carga completa",
         ChargeStatus.Error => "erro de carga",
-        _ => "status desconhecido",
+        _ => null,
     };
     string value = r.Percent is int p ? $"{p}%" : r.Detail ?? "?";
-    Console.WriteLine($"{r.DeviceName}: {value} ({status})");
+    string detail = status is null ? value : $"{value} ({status})";
+    Console.WriteLine($"{r.DeviceName}: {detail}");
 }
